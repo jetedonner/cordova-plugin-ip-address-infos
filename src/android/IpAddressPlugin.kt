@@ -35,18 +35,18 @@ class IpAddressPlugin : CordovaPlugin() {
                         if(infos.wlanAddresses != null){
                             put("wlanAddresses", infos.wlanAddresses.map { addr ->
                                 JSONObject().apply {
-                                    put("interface", addr.iface ?: nil)
-                                    put("ipv4", addr.ipv4 ?: nil)
-                                    put("ipv6", addr.ipv6 ?: nil)
+                                    put("interface", addr.iface)
+                                    put("ipv4", addr.ipv4)
+                                    put("ipv6", addr.ipv6)
                                 }
                             })
                         }
                         if(infos.hotspotAddresses != null){
                             put("hotspotAddresses", infos.hotspotAddresses.run {  //block } { addr ->
                                 JSONObject().apply {
-                                    put("interface", infos.hotspotAddresses.iface ?: nil)
-                                    put("ipv4", infos.hotspotAddresses.ipv4 ?: nil)
-                                    put("ipv6", infos.hotspotAddresses.ipv6 ?: nil)
+                                    put("interface", infos.hotspotAddresses.iface)
+                                    put("ipv4", infos.hotspotAddresses.ipv4)
+                                    put("ipv6", infos.hotspotAddresses.ipv6)
                                 }
                             })
                         }

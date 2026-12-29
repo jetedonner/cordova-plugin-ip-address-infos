@@ -27,9 +27,9 @@ class IpAddressPlugin: CDVPlugin {
                 if let wlanAddresses = infos.wlanAddresses {
                     result["wlanAddresses"] = wlanAddresses.map { addr in
                         [
-                            "interface": addr.iface ?? nil,
-                            "ipv4": addr.ipv4 ?? nil,
-                            "ipv6": addr.ipv6 ?? nil
+                            "interface": addr.iface,
+                            "ipv4": addr.ipv4,
+                            "ipv6": addr.ipv6
                         ]
                     }
                 }
@@ -40,9 +40,9 @@ class IpAddressPlugin: CDVPlugin {
 
                 if let hotspotAddresses = infos.hotspotAddresses {
                     result["hotspotAddresses"] = [
-                        "interface": hotspotAddresses.iface ?? nil,
-                        "ipv4": hotspotAddresses.ipv4 ?? nil,
-                        "ipv6": hotspotAddresses.ipv6 ?? nil
+                        "interface": hotspotAddresses.iface,
+                        "ipv4": hotspotAddresses.ipv4,
+                        "ipv6": hotspotAddresses.ipv6
                     ]
                 }
 
