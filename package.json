@@ -1,6 +1,6 @@
 {
   "name": "@jetedonner/cordova-plugin-ip-address-infos",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Cordova plugin to read the device's current IP address on Android (Kotlin) and iOS (Swift).",
   "author": "Kim-David Hauser (jetedonner)",
   "repository": {
@@ -8,6 +8,12 @@
     "url": "https://github.com/jetedonner/cordova-plugin-ip-address-infos.git"
   },
   "bugs": "https://github.com/jetedonner/cordova-plugin-ip-address-infos/issues",
+  "scripts": {
+    "check-package-json": "node -e \"JSON.parse(require('fs').readFileSync('package.json','utf8'))\"",
+    "check-npm-pack": "npm pack --dry-run",
+    "prepare-npm-pack": "echo 'Call another day'",
+    "clean:android": "node -e \"const fs=require('fs'),path=require('path'); for (const p of ['src/android/.gradle','src/android/build']) fs.rmSync(p,{recursive:true,force:true}); for (const e of fs.readdirSync('.',{recursive:true,withFileTypes:true})) if (e.isFile()&&e.name==='.DS_Store') fs.rmSync(path.join(e.parentPath||e.path,e.name),{force:true});\""
+  },
   "cordova": {
     "id": "cordova-plugin-ip-address-infos",
     "platforms": [
@@ -25,14 +31,6 @@
   "license": "MIT",
   "devDependencies": {
     "cordova-plugin-xml": "^0.1.2"
-  },
-  "engines": {
-    "cordovaDependencies": {
-      "1.0.0": {
-        "cordova-android": ">=8.0.0",
-        "cordova-ios": ">=6.0.0"
-      }
-    }
   },
   "files": [
     "plugin.xml",
