@@ -152,7 +152,7 @@ Starts a native query and invokes one of the supplied callbacks.
 
 There are no arguments after the callbacks. The call runs asynchronously on a native background thread.
 
-**Success result:** an object containing `wlanAddresses` and, when detected, `hotspotAddresses`. iOS also includes `isHotspot`. The exact shape and representation of missing values varies by platform; see [Understanding the response](#understanding-the-response).
+**Success result:** an object containing `wlanAddresses`, `isHotspot`, and, when detected, `hotspotAddresses`. The exact shape and representation of missing values varies by platform; see [Understanding the response](#understanding-the-response).
 
 **Error result:** a platform error message. For example, the native implementations may report a message beginning with `Failed to read IP address:` if enumerating interfaces fails.
 
@@ -164,7 +164,7 @@ There are no arguments after the callbacks. The call runs asynchronously on a na
 | --- | --- |
 | `wlanAddresses` | Array of address records for eligible interfaces. Each record has `interface`, `ipv4`, and `ipv6` fields. Despite the field name, records are not restricted to Wi-Fi. |
 | `hotspotAddresses` | Optional candidate address record produced by the plugin's hotspot/interface heuristics. It may be omitted and should not be treated as verified hotspot-interface data. |
-| `isHotspot` | iOS currently returns a boolean based on interface names. Android currently does **not** include this field in its JavaScript response. Do not rely on it as a cross-platform hotspot state. |
+| `isHotspot` | Boolean indicating whether the native implementation detected a hotspot-like interface name. Both Android and iOS include it. Android defaults it to `false` if the native value is unavailable. This is a name-based heuristic, not a definitive tethering status. |
 
 Each address record has this conceptual shape:
 
@@ -180,14 +180,14 @@ The example values are illustrative only. An interface may have only IPv4 or onl
 
 ### Platform differences
 
-The native implementations currently serialize missing address values differently:
+Missing address values (`interface`, `ipv4`, or `ipv6`) are serialized as JSON `null` on both platforms:
 
 | Platform | Missing `ipv4` / `ipv6` / `interface` | `isHotspot` |
 | --- | --- | --- |
-| Android | JSON `null` | Not included in the response |
-| iOS | Empty string (`""`) | Included as a boolean |
+| Android | JSON `null` | Included as a boolean; defaults to `false` if unavailable |
+| iOS | JSON `null` | Included as a boolean |
 
-`hotspotAddresses` is optional on both platforms. `wlanAddresses` is returned as an array; it may be empty when no eligible IP address is found. Code consuming this plugin should tolerate absent optional keys, `null`, empty strings, and empty arrays.
+`hotspotAddresses` is optional on both platforms. `wlanAddresses` is returned as an array; it may be empty when no eligible IP address is found. Code consuming this plugin should tolerate absent optional keys, `null`, and empty arrays.
 
 Example shape on Android (values are illustrative):
 
@@ -200,7 +200,8 @@ Example shape on Android (values are illustrative):
     interface: 'ap0',
     ipv4: '192.168.43.1',
     ipv6: null
-  }
+  },
+  isHotspot: true
 }
 ```
 
@@ -209,7 +210,7 @@ Example shape on iOS (values are illustrative):
 ```javascript
 {
   wlanAddresses: [
-    { interface: 'en0', ipv4: '192.168.1.24', ipv6: '' }
+    { interface: 'en0', ipv4: '192.168.1.24', ipv6: null }
   ],
   isHotspot: false
 }
@@ -238,7 +239,7 @@ The device may have no active non-loopback interface with an address visible to 
 
 ### A hotspot field is missing or looks unexpected
 
-Hotspot identification is based on interface-name prefixes and is best-effort. Interface names vary across OS versions and manufacturers, and the reported address is not guaranteed to belong to an active tethering interface. Android does not currently return `isHotspot`.
+Hotspot identification is based on interface-name prefixes and is best-effort. Interface names vary across OS versions and manufacturers, and the reported address is not guaranteed to belong to an active tethering interface. Both platforms return `isHotspot`, but it should be treated as a heuristic rather than a definitive tethering status.
 
 ### Android build fails while configuring Kotlin or Gradle
 
