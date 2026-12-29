@@ -1,0 +1,35 @@
+{
+  "name": "@jetedonner/cordova-plugin-ip-address-infos",
+  "version": "1.0.0",
+  "description": "Cordova plugin to read the device's current IP address on Android (Kotlin) and iOS (Swift).",
+  "author": "Kim-David Hauser (jetedonner)",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jetedonner/cordova-plugin-ip-address-infos.git"
+  },
+  "cordova": {
+    "id": "cordova-plugin-ip-address-infos",
+    "platforms": [
+      "android",
+      "ios"
+    ]
+  },
+  "keywords": [
+    "ecosystem:cordova",
+    "cordova-android",
+    "cordova-ios",
+    "ip",
+    "hotspot"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "cordova-plugin-xml": "^0.1.2"
+  },
+  "engines": {
+    "cordovaDependencies": {
+      "1.0.0": {
+        "cordova-android": ">=8.0.0"
+      }
+    }
+  }
+}

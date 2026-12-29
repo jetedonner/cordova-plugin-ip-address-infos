@@ -1,0 +1,42 @@
+# General ignores
+node_modules/
+# platforms/
+plugins/
+# www/
+*.bak
+
+# IDE and editor specific ignores
+.idea/
+.vscode/
+
+# OS specific ignores
+.DS_Store
+Thumbs.db
+
+# Android
+.gradle/
+gradle/
+gradlew*
+*.bin
+*.lock
+*.jar
+local.properties
+
+# Test app specific ignores
+*.code-workspace
+Package-lock.json
+
+# Plugin specific ignores
+# cordova-plugin-ip-address-infos/
+bin/
+build/
+dist/
+obj/
+
+
+# .DS_Store
+# /cordova-plugin-ip-address-infos/node_modules
+# /cordova-plugin-ip-address-infos/src/android/.gradle
+# /cordova-plugin-ip-address-infos/src/android/.idea
+# /cordova-plugin-ip-address-infos/src/android/build
+# /cordova-plugin-ip-address-infos/src/android/gradle

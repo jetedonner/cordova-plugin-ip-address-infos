@@ -1,0 +1,39 @@
+// Cordova Plugin IP Address - Android Build Script
+
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.7.3'
+        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.22'
+    }
+}
+
+if (!project.plugins.hasPlugin('com.android.library') && !project.plugins.hasPlugin('com.android.application')) {
+    apply plugin: 'com.android.library'
+    apply plugin: 'kotlin-android'
+}
+
+repositories {
+    google()
+    mavenCentral()
+}
+
+if (project.extensions.findByName("android") != null) {
+    android {
+        namespace 'ch.kimhauser.cordova.plugins.ipaddressinfos'
+        compileSdkVersion project.hasProperty('cdvCompileSdkVersion') ? rootProject.ext.cdvCompileSdkVersion : 34
+
+        defaultConfig {
+            minSdkVersion project.hasProperty('cdvMinSdkVersion') ? rootProject.ext.cdvMinSdkVersion : 21
+            targetSdkVersion project.hasProperty('cdvTargetSdkVersion') ? rootProject.ext.cdvTargetSdkVersion : 34
+        }
+
+        packagingOptions {
+            exclude 'META-INF/NOTICE'
+            exclude 'META-INF/LICENSE'
+        }
+    }
+}
