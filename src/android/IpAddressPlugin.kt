@@ -50,6 +50,7 @@ class IpAddressPlugin : CordovaPlugin() {
                                 }
                             })
                         }
+                        put("isHotspot", infos.isHotspot ?: false)
                     }
                     callbackContext.success(result)
                 } catch (e: Exception) {
