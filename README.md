@@ -1,5 +1,8 @@
 # cordova-plugin-ip-address-infos
 
+[![npm version](https://img.shields.io/npm/v/%40jetedonner%2Fcordova-plugin-ip-address-infos)](https://www.npmjs.com/package/@jetedonner/cordova-plugin-ip-address-infos)
+[![npm downloads](https://img.shields.io/npm/dm/%40jetedonner%2Fcordova-plugin-ip-address-infos)](https://www.npmjs.com/package/@jetedonner/cordova-plugin-ip-address-infos)
+
 Read the device's current **local network interface addresses** from a Cordova app on Android or iOS.
 
 The plugin exposes an asynchronous JavaScript method that returns IPv4 and IPv6 addresses, along with the name of the interface that reported each address. It uses native platform APIs; it does not contact a server to look up the device's public internet address.
