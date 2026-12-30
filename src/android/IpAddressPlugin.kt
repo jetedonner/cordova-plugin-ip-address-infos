@@ -10,10 +10,18 @@ import java.util.Collections
 
 class IpAddressPlugin : CordovaPlugin() {
 
+    private data class AdvancedAddressInfo(
+        val mtu: Int?//,
+        // val isPointToPoint: Boolean?,
+        // val isLoopback: Boolean?
+    )
+
     private data class AddressInfo(
         val ipv4: String?,
         val ipv6: String?,
-        val iface: String?
+        val iface: String?,
+        val isActive: Boolean?,
+        val advancedInfos: AdvancedAddressInfo?
     )
 
     private data class AddressInfos(
@@ -27,10 +35,17 @@ class IpAddressPlugin : CordovaPlugin() {
         args: org.json.JSONArray,
         callbackContext: CallbackContext
     ): Boolean {
+        val firstArg: JSONObject? = args.getJSONObject(0)
+        var showInactive = firstArg?.getBoolean("showInactive") ?: false
+
+        val secondArg: JSONObject? = args.getJSONObject(0)
+        var showAdvanced = secondArg?.getBoolean("showAdvanced") ?: false
+
+         
         if (action == "getIpAddress") {
             cordova.threadPool.execute {
                 try {
-                    val infos = findLocalAddresses()
+                    val infos = findLocalAddresses(showInactive, showAdvanced)
                     val result = JSONObject().apply {
                         if(infos.wlanAddresses != null){
                             put("wlanAddresses", infos.wlanAddresses.map { addr ->
@@ -38,6 +53,10 @@ class IpAddressPlugin : CordovaPlugin() {
                                     put("interface", addr.iface)
                                     put("ipv4", addr.ipv4)
                                     put("ipv6", addr.ipv6)
+                                    put("isActive", addr.isActive)
+                                    if(showAdvanced && addr.advancedInfos != null){
+                                        put("mtu", addr.advancedInfos.mtu)
+                                    }
                                 }
                             })
                         }
@@ -47,6 +66,10 @@ class IpAddressPlugin : CordovaPlugin() {
                                     put("interface", infos.hotspotAddresses.iface)
                                     put("ipv4", infos.hotspotAddresses.ipv4)
                                     put("ipv6", infos.hotspotAddresses.ipv6)
+                                    put("isActive", infos.hotspotAddresses.isActive)
+                                    if(showAdvanced && infos.hotspotAddresses.advancedInfos != null){
+                                        put("mtu", infos.hotspotAddresses.advancedInfos.mtu)
+                                    }
                                 }
                             })
                         }
@@ -72,7 +95,7 @@ class IpAddressPlugin : CordovaPlugin() {
             lower.startsWith("usb")
     }
 
-    private fun findLocalAddresses(): AddressInfos { 
+    private fun findLocalAddresses(showInactive: Boolean = false, showAdvanced: Boolean = false): AddressInfos { 
         var isHotspot = false
         val wlanAddressInfos = mutableListOf<AddressInfo>()
         var hotspotAddr: AddressInfo? = null
@@ -83,7 +106,7 @@ class IpAddressPlugin : CordovaPlugin() {
 
         val interfaces = Collections.list(NetworkInterface.getNetworkInterfaces())
         for (intf in interfaces) {
-            if (!intf.isUp || intf.isLoopback) continue
+            if ((!showInactive && !intf.isUp) || intf.isLoopback) continue
 
             if(!isHotspot){
                 isHotspot = isHotspotInterfaceName(intf.name)
@@ -92,8 +115,12 @@ class IpAddressPlugin : CordovaPlugin() {
             var intfIpv4: String? = null
             var intfIpv6: String? = null
 
+            var advancedInfos: AdvancedAddressInfo? = null
+            var advancedHotspotInfos: AdvancedAddressInfo? = null
+
             val addresses = Collections.list(intf.inetAddresses)
             for (addr in addresses) {
+
                 // if (addr.isLoopbackAddress) continue
 
                 when (addr) {
@@ -110,10 +137,15 @@ class IpAddressPlugin : CordovaPlugin() {
                 }
 
                 if (intfIpv4 != null || intfIpv6 != null) {
+                    if(showAdvanced) {
+                        advancedInfos = AdvancedAddressInfo(intf.mtu)
+                    }
                     wlanAddressInfos.add(AddressInfo(
                         ipv4 = intfIpv4,
                         ipv6 = intfIpv6,
-                        iface = intf.name
+                        iface = intf.name,
+                        intf.isUp,
+                        advancedInfos
                     ))
                 }
             }
@@ -121,14 +153,18 @@ class IpAddressPlugin : CordovaPlugin() {
             if (intfIpv4 == null && intfIpv6 == null) continue
 
             if (isHotspot) {
-                
+                if(showAdvanced) {
+                    advancedHotspotInfos = AdvancedAddressInfo(intf.mtu)
+                }
                 if (hotspotIpv4 == null && intfIpv4 != null) {
                     hotspotIpv4 = intfIpv4
                     hotspotIface = intf.name
                     hotspotAddr = AddressInfo(
                         ipv4 = hotspotIpv4,
                         ipv6 = null,
-                        iface = intf.name
+                        iface = intf.name,
+                        intf.isUp,
+                        advancedHotspotInfos
                     )
                 }
                 if (hotspotIpv6 == null && intfIpv6 != null) {
@@ -137,7 +173,9 @@ class IpAddressPlugin : CordovaPlugin() {
                     hotspotAddr = AddressInfo(
                         ipv4 = null,
                         ipv6 = hotspotIpv6,
-                        iface = hotspotIface
+                        iface = hotspotIface,
+                        intf.isUp,
+                        advancedHotspotInfos
                     )
                 }
             } 

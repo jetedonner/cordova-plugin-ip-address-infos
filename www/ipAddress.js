@@ -6,8 +6,8 @@ var IpAddress = {
    * @param {function} success
    * @param {function} error
    */
-  getIpAddress: function (success, error) {
-    exec(success, error, 'IpAddress', 'getIpAddress', []);
+  getIpAddress: function (success, error, showInactive = false, showAdvanced = false) {
+    exec(success, error, 'IpAddress', 'getIpAddress', [{"showInactive": showInactive, "showAdvanced": showAdvanced}]);
   }
 };
 

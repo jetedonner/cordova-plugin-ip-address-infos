@@ -1,4 +1,5 @@
 import Foundation
+import Darwin
 
 @objc(IpAddressPlugin)
 class IpAddressPlugin: CDVPlugin {
@@ -7,6 +8,8 @@ class IpAddressPlugin: CDVPlugin {
         let ipv4: String?
         let ipv6: String?
         let iface: String?
+        let isActive: Bool?
+        let mtu: UInt32?
     }
 
     private struct AddressInfos {
@@ -19,9 +22,16 @@ class IpAddressPlugin: CDVPlugin {
     func getIpAddress(command: CDVInvokedUrlCommand) {
         self.commandDelegate?.run(inBackground: { [weak self] in
             guard let self = self else { return }
+            
+            let options = command.argument(at: 0) as? [String: Any]
+            let showInactive = options?["showInactive"] as? Bool ?? false
 
+            // let options = command.argument(at: 0) as? [String: Any]
+            // let showInactive = options?["showInactive"] as? Bool ?? false
+            let showAdvanced = options?["showAdvanced"] as? Bool ?? false
+            
             do {
-                let infos = try self.findLocalAddresses()
+                let infos = try self.findLocalAddresses(showInactive: showInactive, showAdvanced: showAdvanced)
                 var result: [String: Any] = [:]
 
                 if let wlanAddresses = infos.wlanAddresses {
@@ -29,7 +39,9 @@ class IpAddressPlugin: CDVPlugin {
                         [
                             "interface": addr.iface,
                             "ipv4": addr.ipv4,
-                            "ipv6": addr.ipv6
+                            "ipv6": addr.ipv6,
+                            "isActive": addr.isActive,
+                            "mtu": addr.mtu
                         ]
                     }
                 }
@@ -42,7 +54,9 @@ class IpAddressPlugin: CDVPlugin {
                     result["hotspotAddresses"] = [
                         "interface": hotspotAddresses.iface,
                         "ipv4": hotspotAddresses.ipv4,
-                        "ipv6": hotspotAddresses.ipv6
+                        "ipv6": hotspotAddresses.ipv6,
+                        "isActive": hotspotAddresses.isActive,
+                        "mtu": hotspotAddresses.mtu
                     ]
                 }
 
@@ -82,7 +96,7 @@ class IpAddressPlugin: CDVPlugin {
         }
     }
 
-    private func findLocalAddresses() throws -> AddressInfos {
+    private func findLocalAddresses(showInactive: Bool = false, showAdvanced: Bool = false) throws -> AddressInfos {
         var isHotspot = false
         var wlanAddressInfos: [AddressInfo] = []
 
@@ -92,6 +106,8 @@ class IpAddressPlugin: CDVPlugin {
 
         var ifaddr: UnsafeMutablePointer<ifaddrs>?
         let status = getifaddrs(&ifaddr)
+        var mtu: UInt32?
+
         guard status == 0, let firstAddr = ifaddr else {
             throw NetworkError.getIfAddrsFailed(errno)
         }
@@ -104,7 +120,7 @@ class IpAddressPlugin: CDVPlugin {
             let isUp = (flags & IFF_UP) == IFF_UP
             let isLoopback = (flags & IFF_LOOPBACK) == IFF_LOOPBACK
 
-            if isUp && !isLoopback, let addr = iface.ifa_addr {
+            if (isUp || showInactive) && !isLoopback, let addr = iface.ifa_addr {
                 let ifaceName = String(cString: iface.ifa_name)
                 let family = Int32(addr.pointee.sa_family)
 
@@ -114,6 +130,7 @@ class IpAddressPlugin: CDVPlugin {
 
                 var intfIpv4: String?
                 var intfIpv6: String?
+                
 
                 if family == AF_INET {
                     if let ip = numericAddress(from: addr) {
@@ -126,11 +143,17 @@ class IpAddressPlugin: CDVPlugin {
                             intfIpv6 = ip
                         }
                     }
+                // }else if /*let sa = addr.pointee.sa_data,*/
+                    //     /*sa.pointee.sa_family*/ family == UInt8(AF_LINK) { //},
+                    //                          let dataPtr = addr.pointee.sa_data // {
+                }else if showAdvanced && family == AF_LINK, let dataPtr = iface.ifa_data {
+                    let ifData = dataPtr.assumingMemoryBound(to: if_data.self).pointee
+                    mtu = ifData.ifi_mtu
                 }
 
                 if intfIpv4 != nil || intfIpv6 != nil {
                     wlanAddressInfos.append(
-                        AddressInfo(ipv4: intfIpv4, ipv6: intfIpv6, iface: ifaceName)
+                        AddressInfo(ipv4: intfIpv4, ipv6: intfIpv6, iface: ifaceName, isActive: isUp, mtu: mtu)
                     )
                 }
 
@@ -152,7 +175,7 @@ class IpAddressPlugin: CDVPlugin {
         }
 
         let hotspotAddr: AddressInfo? = (hotspotIpv4 != nil || hotspotIpv6 != nil)
-            ? AddressInfo(ipv4: hotspotIpv4, ipv6: hotspotIpv6, iface: hotspotIface)
+            ? AddressInfo(ipv4: hotspotIpv4, ipv6: hotspotIpv6, iface: hotspotIface, isActive: true, mtu: mtu)
             : nil
 
         return AddressInfos(
