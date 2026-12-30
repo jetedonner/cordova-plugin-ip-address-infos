@@ -22,7 +22,7 @@ The plugin exposes an asynchronous JavaScript method that returns IPv4 and IPv6 
 
 ## What this plugin does
 
-Call `getIpAddress` to enumerate IP addresses from active, non-loopback network interfaces. The result can include addresses associated with Wi-Fi, mobile data, VPNs, USB networking, or other interfaces exposed by the operating system. The plugin does not promise that every device or OS version will expose every interface.
+Call `getIpAddress` to enumerate IP addresses from active, non-loopback network interfaces by default. The `showInactive` option can include interfaces that are not up. The result can include addresses associated with Wi-Fi, mobile data, VPNs, USB networking, or other interfaces exposed by the operating system. The plugin does not promise that every device or OS version will expose every interface.
 
 The plugin also reports hotspot-related information where available. It uses interface-name heuristics (for example, names beginning with `ap`, `softap`, `swlan`, `wlan1`, `rndis`, or `usb`). This is not a definitive way to detect tethering or to identify the interface currently carrying internet traffic.
 
@@ -37,7 +37,7 @@ The plugin also reports hotspot-related information where available. It uses int
 
 - A Cordova application with the Cordova CLI and at least one native platform added.
 - **Android:** the plugin declares `cordova-android >= 8.0.0` and uses Kotlin. Your Android SDK and Gradle toolchain must be installed and compatible with the Cordova Android version used by your project.
-- **iOS:** an iOS Cordova project built with Xcode on macOS. This plugin does not declare a specific minimum `cordova-ios` version.
+- **iOS:** `cordova-ios >= 6.0.0` and an iOS Cordova project built with Xcode on macOS.
 
 The plugin's Android Gradle configuration supplies Kotlin integration. Its build script defaults to compile SDK 34 and minimum SDK 21 when the Cordova project does not provide those values; project-provided SDK settings take precedence.
 
@@ -45,20 +45,20 @@ The plugin's Android Gradle configuration supplies Kotlin integration. Its build
 
 ### Install from npm
 
-If this plugin version has been published to npm, add it from your Cordova application directory:
+Add the scoped npm package from your Cordova application directory:
 
 ```bash
-cordova plugin add cordova-plugin-ip-address-infos
+cordova plugin add @jetedonner/cordova-plugin-ip-address-infos
 ```
 
 ### Install from this GitHub repository checkout
 
-The plugin source is in the repository's `cordova-plugin-ip-address-infos/` subdirectory. Clone the repository, then add that local directory to your app:
+The repository root is the installable plugin directory. Clone the repository, then add it to your app:
 
 ```bash
-git clone https://github.com/jetedonner/ch.kimhauser.cordova.plugins.ipaddressinfos.git
+git clone https://github.com/jetedonner/cordova-plugin-ip-address-infos.git
 cd your-cordova-app
-cordova plugin add /path/to/ch.kimhauser.cordova.plugins.ipaddressinfos/cordova-plugin-ip-address-infos
+cordova plugin add /path/to/cordova-plugin-ip-address-infos
 ```
 
 Replace `/path/to/` with the directory where you cloned the repository. You can also use a relative path, as long as it points to the plugin directory containing `plugin.xml` and `package.json`.
@@ -98,7 +98,9 @@ document.addEventListener('deviceready', function () {
     },
     function (error) {
       console.error('Could not read network addresses:', error);
-    }
+    },
+    false, // do not include inactive interfaces
+    false  // do not request advanced information such as MTU
   );
 }, false);
 ```
@@ -141,7 +143,7 @@ document.addEventListener('deviceready', function () {
 
 ## API reference
 
-### `getIpAddress(success, error)`
+### `getIpAddress(success, error, showInactive, showAdvanced)`
 
 Starts a native query and invokes one of the supplied callbacks.
 
@@ -149,12 +151,14 @@ Starts a native query and invokes one of the supplied callbacks.
 | --- | --- | --- |
 | `success` | `function(result)` | Called with the response object when the native query succeeds. |
 | `error` | `function(error)` | Called with an error message if the native query fails. |
+| `showInactive` | `boolean` | Optional; defaults to `false`. When `true`, include interfaces that are not up. Loopback interfaces remain excluded. |
+| `showAdvanced` | `boolean` | Optional; defaults to `false`. When `true`, request MTU information where the platform can provide it. |
 
-There are no arguments after the callbacks. The call runs asynchronously on a native background thread.
+The call runs asynchronously on a native background thread. In JavaScript, pass the two option values positionally after the callbacks.
 
-**Success result:** an object containing `wlanAddresses`, `isHotspot`, and, when detected, `hotspotAddresses`. The exact shape and representation of missing values varies by platform; see [Understanding the response](#understanding-the-response).
+**Success result:** an object containing `wlanAddresses` and `isHotspot`, plus `hotspotAddresses` when an address candidate is found. Address records include `isActive`; MTU is platform-dependent. See [Understanding the response](#understanding-the-response).
 
-**Error result:** a platform error message. For example, the native implementations may report a message beginning with `Failed to read IP address:` if enumerating interfaces fails.
+**Error result:** a platform error message. Android prefixes enumeration errors with `Failed to read IP address:`; iOS reports the underlying `getifaddrs` failure description.
 
 ## Understanding the response
 
@@ -162,9 +166,9 @@ There are no arguments after the callbacks. The call runs asynchronously on a na
 
 | Field | Description |
 | --- | --- |
-| `wlanAddresses` | Array of address records for eligible interfaces. Each record has `interface`, `ipv4`, and `ipv6` fields. Despite the field name, records are not restricted to Wi-Fi. |
+| `wlanAddresses` | Array of address records for eligible interfaces. Records may include `interface`, `ipv4`, `ipv6`, and `isActive`; they are not restricted to Wi-Fi despite the historical field name. |
 | `hotspotAddresses` | Optional candidate address record produced by the plugin's hotspot/interface heuristics. It may be omitted and should not be treated as verified hotspot-interface data. |
-| `isHotspot` | Boolean indicating whether the native implementation detected a hotspot-like interface name. Both Android and iOS include it. Android defaults it to `false` if the native value is unavailable. This is a name-based heuristic, not a definitive tethering status. |
+| `isHotspot` | Boolean indicating whether the native implementation detected a hotspot-like interface name. This is a name-based heuristic, not a definitive tethering status. |
 
 Each address record has this conceptual shape:
 
@@ -172,34 +176,38 @@ Each address record has this conceptual shape:
 {
   interface: 'en0',
   ipv4: '192.168.1.24',
-  ipv6: '2001:db8::1234'
+  ipv6: '2001:db8::1234',
+  isActive: true
 }
 ```
 
-The example values are illustrative only. An interface may have only IPv4 or only IPv6, and the same interface can appear in more than one `wlanAddresses` entry because native interface enumeration reports addresses individually. The plugin filters out loopback and inactive interfaces, and excludes IPv6 link-local addresses. IPv6 scope suffixes, when present, are removed.
+The example values are illustrative only. An interface may have only IPv4 or only IPv6, and the same interface can appear in multiple `wlanAddresses` entries because native enumeration reports addresses individually. By default, the plugin filters out loopback and inactive interfaces; setting `showInactive` includes interfaces that are not up, but loopback remains excluded. IPv6 link-local addresses are excluded, and IPv6 scope suffixes are removed.
 
-### Platform differences
+When `showAdvanced` is enabled, Android adds `mtu` to records when available. iOS includes an `mtu` field in its address records, but a value is only collected when advanced information is requested and the platform supplies it; it may therefore be null or unavailable.
 
-Missing address values (`interface`, `ipv4`, or `ipv6`) are serialized as JSON `null` on both platforms:
+When an address value is unavailable, the corresponding property may be `null` or omitted, depending on platform serialization. Treat these properties as optional:
 
-| Platform | Missing `ipv4` / `ipv6` / `interface` | `isHotspot` |
+| Platform | `isActive` | MTU |
 | --- | --- | --- |
-| Android | JSON `null` | Included as a boolean; defaults to `false` if unavailable |
-| iOS | JSON `null` | Included as a boolean |
+| Android | Included on each record | Added when `showAdvanced` is `true` |
+| iOS | Included on each record | Field is emitted; value depends on `showAdvanced` and platform data |
 
-`hotspotAddresses` is optional on both platforms. `wlanAddresses` is returned as an array; it may be empty when no eligible IP address is found. Code consuming this plugin should tolerate absent optional keys, `null`, and empty arrays.
+`wlanAddresses` is returned as an array and may be empty when no eligible IP address is found. `hotspotAddresses` is optional on both platforms; `isHotspot` is returned as a boolean. Code consuming this plugin should tolerate absent optional keys, `null`, and empty arrays.
+
+On iOS, `hotspotAddresses.isActive` is currently set to `true` by the native implementation rather than read from the interface flags. Do not rely on that field to verify the candidate interface's actual activity.
 
 Example shape on Android (values are illustrative):
 
 ```javascript
 {
   wlanAddresses: [
-    { interface: 'wlan0', ipv4: '192.168.1.24', ipv6: null }
+    { interface: 'wlan0', ipv4: '192.168.1.24', ipv6: null, isActive: true }
   ],
   hotspotAddresses: {
     interface: 'ap0',
     ipv4: '192.168.43.1',
-    ipv6: null
+    ipv6: null,
+    isActive: true
   },
   isHotspot: true
 }
@@ -210,11 +218,19 @@ Example shape on iOS (values are illustrative):
 ```javascript
 {
   wlanAddresses: [
-    { interface: 'en0', ipv4: '192.168.1.24', ipv6: null }
+    { interface: 'en0', ipv4: '192.168.1.24', ipv6: null, isActive: true, mtu: null }
   ],
   isHotspot: false
 }
 ```
+
+The JavaScript options can be passed explicitly as the third and fourth arguments:
+
+```javascript
+cordova.plugins.ipAddress.getIpAddress(onSuccess, onError, true, true);
+```
+
+This includes inactive interfaces and requests advanced MTU information.
 
 The result is a snapshot, not an event stream. If your application needs to react to connectivity changes, listen for network changes using your own connectivity solution and call `getIpAddress` again after a change.
 
