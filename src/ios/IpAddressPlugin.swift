@@ -10,6 +10,9 @@ class IpAddressPlugin: CDVPlugin {
         let iface: String?
         let isActive: Bool?
         let mtu: UInt32?
+        let isPointToPoint: Bool?
+        let isVirtual: Bool?
+        let suppoortsMulticast: Bool?
     }
 
     private struct AddressInfos {
@@ -41,7 +44,10 @@ class IpAddressPlugin: CDVPlugin {
                             "ipv4": addr.ipv4,
                             "ipv6": addr.ipv6,
                             "isActive": addr.isActive,
-                            "mtu": addr.mtu
+                            "mtu": addr.mtu,
+                            "isPointToPoint": addr.isPointToPoint,
+                            "isVirtual": addr.isVirtual,
+                            "suppoortsMulticast": addr.suppoortsMulticast
                         ]
                     }
                 }
@@ -56,7 +62,10 @@ class IpAddressPlugin: CDVPlugin {
                         "ipv4": hotspotAddresses.ipv4,
                         "ipv6": hotspotAddresses.ipv6,
                         "isActive": hotspotAddresses.isActive,
-                        "mtu": hotspotAddresses.mtu
+                        "mtu": hotspotAddresses.mtu,
+                        "isPointToPoint": hotspotAddresses.isPointToPoint,
+                        "isVirtual": hotspotAddresses.isVirtual,
+                        "suppoortsMulticast": hotspotAddresses.suppoortsMulticast
                     ]
                 }
 
@@ -107,6 +116,7 @@ class IpAddressPlugin: CDVPlugin {
         var ifaddr: UnsafeMutablePointer<ifaddrs>?
         let status = getifaddrs(&ifaddr)
         var mtu: UInt32?
+        var isVirtual = false
 
         guard status == 0, let firstAddr = ifaddr else {
             throw NetworkError.getIfAddrsFailed(errno)
@@ -120,9 +130,19 @@ class IpAddressPlugin: CDVPlugin {
             let isUp = (flags & IFF_UP) == IFF_UP
             let isLoopback = (flags & IFF_LOOPBACK) == IFF_LOOPBACK
 
+            // let flags = Int32(iface.ifa_flags)
+            // let isUp = (flags & IFF_UP) == IFF_UP
+            // let isLoopback = (flags & IFF_LOOPBACK) == IFF_LOOPBACK
+            let isPointToPoint = (flags & IFF_POINTOPOINT) != 0
+            let suppoortsMulticast = (flags & IFF_MULTICAST) != 0
+            // var isVirtual = false
+            
+
             if (isUp || showInactive) && !isLoopback, let addr = iface.ifa_addr {
                 let ifaceName = String(cString: iface.ifa_name)
                 let family = Int32(addr.pointee.sa_family)
+                
+                isVirtual = isVirtualInterface(name: ifaceName, flags: flags)
 
                 if !isHotspot {
                     isHotspot = isHotspotInterfaceName(ifaceName)
@@ -130,7 +150,6 @@ class IpAddressPlugin: CDVPlugin {
 
                 var intfIpv4: String?
                 var intfIpv6: String?
-                
 
                 if family == AF_INET {
                     if let ip = numericAddress(from: addr) {
@@ -149,11 +168,12 @@ class IpAddressPlugin: CDVPlugin {
                 }else if showAdvanced && family == AF_LINK, let dataPtr = iface.ifa_data {
                     let ifData = dataPtr.assumingMemoryBound(to: if_data.self).pointee
                     mtu = ifData.ifi_mtu
+                    // ifData.ifi_point
                 }
 
                 if intfIpv4 != nil || intfIpv6 != nil {
                     wlanAddressInfos.append(
-                        AddressInfo(ipv4: intfIpv4, ipv6: intfIpv6, iface: ifaceName, isActive: isUp, mtu: mtu)
+                        AddressInfo(ipv4: intfIpv4, ipv6: intfIpv6, iface: ifaceName, isActive: isUp, mtu: mtu, isPointToPoint: isPointToPoint, isVirtual: isVirtual, suppoortsMulticast: suppoortsMulticast)
                     )
                 }
 
@@ -175,7 +195,7 @@ class IpAddressPlugin: CDVPlugin {
         }
 
         let hotspotAddr: AddressInfo? = (hotspotIpv4 != nil || hotspotIpv6 != nil)
-            ? AddressInfo(ipv4: hotspotIpv4, ipv6: hotspotIpv6, iface: hotspotIface, isActive: true, mtu: mtu)
+            ? AddressInfo(ipv4: hotspotIpv4, ipv6: hotspotIpv6, iface: hotspotIface, isActive: true, mtu: mtu, isPointToPoint: false, isVirtual: isVirtual, suppoortsMulticast: false)
             : nil
 
         return AddressInfos(
@@ -183,6 +203,32 @@ class IpAddressPlugin: CDVPlugin {
             isHotspot: isHotspot,
             hotspotAddresses: hotspotAddr
         )
+    }
+
+    private func isVirtualInterface(name: String, flags: Int32) -> Bool {
+        let isLoopback = (flags & IFF_LOOPBACK) != 0
+        let isPointToPoint = (flags & IFF_POINTOPOINT) != 0
+
+        // Loopback, tunnels/VPNs, bridges/AWDL/LLW, and synthetic interfaces are virtual/non-physical.
+        if isLoopback || isPointToPoint {
+            return true
+        }
+
+        let virtualPrefixes = [
+            "lo",      // loopback
+            "utun",    // VPN / iCloud Private Relay / NEPacketTunnel
+            "ipsec",   // IPsec tunnel
+            "gif",     // generic tunnel
+            "stf",     // 6to4 tunnel
+            "bridge",  // virtual bridge
+            "awdl",    // Apple Wireless Direct Link (virtual)
+            "llw",     // Low Latency WLAN (virtual)
+            "ap",      // soft-AP / hotspot virtual interface
+            "anpi",    // internal virtual/USB-host interface
+            "XHC"      // host controller / virtualized link
+        ]
+
+        return virtualPrefixes.contains { name.hasPrefix($0) }
     }
 
     private func numericAddress(from sockaddrPtr: UnsafeMutablePointer<sockaddr>) -> String? {

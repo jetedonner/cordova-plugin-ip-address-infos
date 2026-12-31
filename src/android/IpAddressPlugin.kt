@@ -11,7 +11,11 @@ import java.util.Collections
 class IpAddressPlugin : CordovaPlugin() {
 
     private data class AdvancedAddressInfo(
-        val mtu: Int?//,
+        val mtu: Int?,
+        val isPointToPoint: Boolean?,
+        val isVirtual: Boolean?,
+        val supportsMulticast: Boolean?
+        //,
         // val isPointToPoint: Boolean?,
         // val isLoopback: Boolean?
     )
@@ -56,6 +60,9 @@ class IpAddressPlugin : CordovaPlugin() {
                                     put("isActive", addr.isActive)
                                     if(showAdvanced && addr.advancedInfos != null){
                                         put("mtu", addr.advancedInfos.mtu)
+                                        put("isPointToPoint", addr.advancedInfos.isPointToPoint)
+                                        put("isVirtual", addr.advancedInfos.isVirtual)
+                                        put("supportsMulticast", addr.advancedInfos.supportsMulticast)
                                     }
                                 }
                             })
@@ -69,6 +76,9 @@ class IpAddressPlugin : CordovaPlugin() {
                                     put("isActive", infos.hotspotAddresses.isActive)
                                     if(showAdvanced && infos.hotspotAddresses.advancedInfos != null){
                                         put("mtu", infos.hotspotAddresses.advancedInfos.mtu)
+                                        put("isPointToPoint", infos.hotspotAddresses.advancedInfos.isPointToPoint)
+                                        put("isVirtual", infos.hotspotAddresses.advancedInfos.isVirtual)
+                                        put("supportsMulticast", infos.hotspotAddresses.advancedInfos.supportsMulticast)
                                     }
                                 }
                             })
@@ -138,7 +148,7 @@ class IpAddressPlugin : CordovaPlugin() {
 
                 if (intfIpv4 != null || intfIpv6 != null) {
                     if(showAdvanced) {
-                        advancedInfos = AdvancedAddressInfo(intf.mtu)
+                        advancedInfos = AdvancedAddressInfo(intf.mtu, intf.isPointToPoint, intf.isVirtual, intf.supportsMulticast())
                     }
                     wlanAddressInfos.add(AddressInfo(
                         ipv4 = intfIpv4,
@@ -154,7 +164,7 @@ class IpAddressPlugin : CordovaPlugin() {
 
             if (isHotspot) {
                 if(showAdvanced) {
-                    advancedHotspotInfos = AdvancedAddressInfo(intf.mtu)
+                    advancedHotspotInfos = AdvancedAddressInfo(intf.mtu, intf.isPointToPoint, intf.isVirtual, intf.supportsMulticast())
                 }
                 if (hotspotIpv4 == null && intfIpv4 != null) {
                     hotspotIpv4 = intfIpv4
