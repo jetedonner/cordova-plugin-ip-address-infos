@@ -13,7 +13,8 @@
     "check-package-json": "node -e \"JSON.parse(require('fs').readFileSync('package.json','utf8'))\"",
     "check-npm-pack": "npm pack --dry-run",
     "prepare-npm-pack": "echo 'Call another day'",
-    "clean:android": "node -e \"const fs=require('fs'),path=require('path'); for (const p of ['src/android/.gradle','src/android/build']) fs.rmSync(p,{recursive:true,force:true}); for (const e of fs.readdirSync('.',{recursive:true,withFileTypes:true})) if (e.isFile()&&e.name==='.DS_Store') fs.rmSync(path.join(e.parentPath||e.path,e.name),{force:true});\""
+    "clean:android": "node -e \"const fs=require('fs'),path=require('path'); for (const p of ['src/android/.gradle','src/android/build']) fs.rmSync(p,{recursive:true,force:true}); for (const e of fs.readdirSync('.',{recursive:true,withFileTypes:true})) if (e.isFile()&&e.name==='.DS_Store') fs.rmSync(path.join(e.parentPath||e.path,e.name),{force:true});\"",
+    "npm-publish": "clean:android && npm login && npm publish --access public"
   },
   "cordova": {
     "id": "cordova-plugin-ip-address-infos",
