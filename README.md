@@ -5,7 +5,7 @@
 
 Read the device's current **local network interface addresses** from a Cordova app on Android or iOS.
 
-The plugin exposes an asynchronous JavaScript method that returns IPv4 and IPv6 addresses, along with the name of the interface that reported each address. It uses native platform APIs; it does not contact a server to look up the device's public internet address.
+The plugin exposes an asynchronous JavaScript method that returns IPv4 and IPv6 addresses, along with the name of the interface that reported each address. An optional advanced mode also returns interface metadata such as MTU, point-to-point status, virtual status, and multicast support where available. It uses native platform APIs; it does not contact a server to look up the device's public internet address.
 
 > **Important:** Interface enumeration is best-effort. The operating system, device manufacturer, active network configuration, VPNs, and platform version can affect which interfaces and addresses are visible. Do not treat an address as a stable device identifier.
 
@@ -155,13 +155,13 @@ Starts a native query and invokes one of the supplied callbacks.
 | `success` | `function(result)` | Called with the response object when the native query succeeds. |
 | `error` | `function(error)` | Called with an error message if the native query fails. |
 | `showInactive` | `boolean` | Optional; defaults to `false`. When `true`, include interfaces that are not up. Loopback interfaces remain excluded. |
-| `showAdvanced` | `boolean` | Optional; defaults to `false`. When `true`, request MTU information where the platform can provide it. |
+| `showAdvanced` | `boolean` | Optional; defaults to `false`. When `true`, request advanced interface metadata, including MTU where available. |
 
 The call runs asynchronously on a native background thread. In JavaScript, pass the two option values positionally after the callbacks.
 
-**Success result:** an object containing `wlanAddresses` and `isHotspot`, plus `hotspotAddresses` when an address candidate is found. Address records include `isActive`; MTU is platform-dependent. See [Understanding the response](#understanding-the-response).
+**Success result:** an object containing `wlanAddresses` and `isHotspot`, plus `hotspotAddresses` when an address candidate is found. Address records include `isActive`; advanced interface metadata is platform-dependent. See [Understanding the response](#understanding-the-response).
 
-**Error result:** a platform error message. Android prefixes enumeration errors with `Failed to read IP address:`; iOS reports the underlying `getifaddrs` failure description.
+**Error result:** a platform error message. Both Android and iOS prefix enumeration errors with `Failed to read IP address:`; an iOS `getifaddrs` failure includes its errno description after the prefix.
 
 ## Understanding the response
 
@@ -172,6 +172,10 @@ The call runs asynchronously on a native background thread. In JavaScript, pass 
 | `wlanAddresses` | Array of address records for eligible interfaces. Records may include `interface`, `ipv4`, `ipv6`, and `isActive`; they are not restricted to Wi-Fi despite the historical field name. |
 | `hotspotAddresses` | Optional candidate address record produced by the plugin's hotspot/interface heuristics. It may be omitted and should not be treated as verified hotspot-interface data. |
 | `isHotspot` | Boolean indicating whether the native implementation detected a hotspot-like interface name. This is a name-based heuristic, not a definitive tethering status. |
+| `mtu` | Optional MTU value. When `showAdvanced` is enabled, Android includes it when available. iOS reads it from interface data when available and constructs the field even when advanced mode is off; its value may be null or omitted by serialization. |
+| `isPointToPoint` | Point-to-point interface flag. Android includes it only with `showAdvanced`; iOS includes it in address records regardless of that option. |
+| `isVirtual` | Whether the interface is considered virtual. Android includes it only with `showAdvanced`; iOS includes it in address records regardless of that option. |
+| `supportsMulticast` / `suppoortsMulticast` | Multicast-support flag. Android returns `supportsMulticast` only with `showAdvanced`. The current iOS implementation uses the misspelled key `suppoortsMulticast` and includes it regardless of `showAdvanced`. |
 
 Each address record has this conceptual shape:
 
@@ -186,14 +190,16 @@ Each address record has this conceptual shape:
 
 The example values are illustrative only. An interface may have only IPv4 or only IPv6, and the same interface can appear in multiple `wlanAddresses` entries because native enumeration reports addresses individually. By default, the plugin filters out loopback and inactive interfaces; setting `showInactive` includes interfaces that are not up, but loopback remains excluded. IPv6 link-local addresses are excluded, and IPv6 scope suffixes are removed.
 
-When `showAdvanced` is enabled, Android adds `mtu` to records when available. iOS includes an `mtu` field in its address records, but a value is only collected when advanced information is requested and the platform supplies it; it may therefore be null or unavailable.
+When `showAdvanced` is enabled, Android adds `mtu`, `isPointToPoint`, `isVirtual`, and `supportsMulticast` to records. iOS includes `isPointToPoint`, `isVirtual`, and the currently misspelled `suppoortsMulticast` key in address records regardless of the option; it reads `mtu` only when advanced information is requested and suitable interface data is available. The iOS `mtu` value may be null or omitted by serialization.
 
-When an address value is unavailable, the corresponding property may be `null` or omitted, depending on platform serialization. Treat these properties as optional:
+When a value is unavailable, the corresponding property may be `null` or omitted, depending on platform serialization. Treat these properties as optional:
 
 | Platform | `isActive` | MTU |
 | --- | --- | --- |
-| Android | Included on each record | Added when `showAdvanced` is `true` |
-| iOS | Included on each record | Field is emitted; value depends on `showAdvanced` and platform data |
+| Android | Included on each record | Added with advanced metadata when available |
+| iOS | Included on each record | Collected only with `showAdvanced`; the field is constructed for records |
+
+The advanced flags are not exposed consistently between platforms: Android uses `supportsMulticast`, while iOS currently serializes this value under the misspelled key `suppoortsMulticast`. Account for both spellings when consuming advanced results.
 
 `wlanAddresses` is returned as an array and may be empty when no eligible IP address is found. `hotspotAddresses` is optional on both platforms; `isHotspot` is returned as a boolean. Code consuming this plugin should tolerate absent optional keys, `null`, and empty arrays.
 
@@ -233,7 +239,7 @@ The JavaScript options can be passed explicitly as the third and fourth argument
 cordova.plugins.ipAddress.getIpAddress(onSuccess, onError, true, true);
 ```
 
-This includes inactive interfaces and requests advanced MTU information.
+This includes inactive interfaces and requests advanced interface metadata.
 
 The result is a snapshot, not an event stream. If your application needs to react to connectivity changes, listen for network changes using your own connectivity solution and call `getIpAddress` again after a change.
 
@@ -271,6 +277,8 @@ That is expected. The plugin calls native code through Cordova's `exec` bridge, 
 ## Development and contributions
 
 The GitHub repository contains the installable Cordova plugin in `cordova-plugin-ip-address-infos/` and a test application in `cordova-plugin-ip-address-infos-testapp/`. When developing, install the plugin into the test app using a local path, rebuild the target platform, and verify behavior on a real device or emulator. Network-interface availability and hotspot naming can differ between emulators and physical devices.
+
+The test app lockfile currently resolves `cordova-android` 15.1.0 and `cordova-ios` 8.2.0. These are the test app's locked versions, not the plugin's minimum platform requirements.
 
 Bug reports and pull requests are welcome. When reporting an issue, include the platform, OS version, Cordova platform version, relevant build-tool versions, and a redacted example of the result or error. Do not include private addresses or identifiers unless needed to reproduce the issue.
 
