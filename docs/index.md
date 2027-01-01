@@ -348,7 +348,7 @@ An individual address record has:
 | `mtu` | number, `null`, or omitted | Best-effort interface MTU. Android adds it with other advanced metadata when `showAdvanced` is true. iOS reads it only when `showAdvanced` is true and suitable interface data is available; its field may be null or omitted by serialization and may not correspond to each address's own interface. |
 | `isPointToPoint` | boolean, optional | Point-to-point interface flag. Android includes it only with `showAdvanced`; iOS includes it in address records regardless of that option. |
 | `isVirtual` | boolean, optional | Whether the interface is considered virtual. Android includes it only with `showAdvanced`; iOS includes it in address records regardless of that option. |
-| `supportsMulticast` / `suppoortsMulticast` | boolean, optional | Multicast-support flag. Android uses `supportsMulticast` and includes it only with `showAdvanced`. The current iOS implementation uses the misspelled key `suppoortsMulticast` and includes it regardless of `showAdvanced`. |
+| `supportsMulticast` / `supportsMulticast` | boolean, optional | Multicast-support flag. Android uses `supportsMulticast` and includes it only with `showAdvanced`. The current iOS implementation uses the misspelled key `supportsMulticast` and includes it regardless of `showAdvanced`. |
 
 The native implementations always remove loopback interfaces. By default, Android skips interfaces that are not reported as up, and iOS requires the `IFF_UP` flag; `showInactive: true` permits those interfaces on both platforms.
 
@@ -356,7 +356,7 @@ IPv6 link-local addresses, including `fe80::` addresses, are excluded. IPv6 scop
 
 Do not use `wlanAddresses` as proof of a Wi-Fi-only connection. The plugin name and historical field name predate the broader interface enumeration behavior. VPN, mobile network, USB, and other active interfaces can also appear.
 
-Advanced metadata is not exposed consistently between platforms: Android uses `supportsMulticast`, while iOS currently emits `suppoortsMulticast`. Consumers of advanced results should account for both spellings.
+Advanced metadata is not exposed consistently between platforms: Android uses `supportsMulticast`, while iOS currently emits `supportsMulticast`. Consumers of advanced results should account for both spellings.
 
 ## Choosing and using an address
 
@@ -584,7 +584,7 @@ Cordova support for plugin linking can vary by toolchain. If `--link` is not sui
 
 ### Keeping Android and iOS aligned
 
-The public response contract should remain consistent across platforms. The current native implementations differ in advanced metadata: Android gates all advanced fields on `showAdvanced`, while iOS always includes its point-to-point, virtual, and `suppoortsMulticast` fields (the multicast key is currently misspelled). If changing this behavior, update both implementations and document the resulting field names and availability. Consumers should tolerate missing values and platform-specific serialization.
+The public response contract should remain consistent across platforms. The current native implementations differ in advanced metadata: Android gates all advanced fields on `showAdvanced`, while iOS always includes its point-to-point, virtual, and `supportsMulticast` fields (the multicast key is currently misspelled). If changing this behavior, update both implementations and document the resulting field names and availability. Consumers should tolerate missing values and platform-specific serialization.
 
 Do not place network filtering logic only in JavaScript. Native implementations control the interface and address data that is available to the app, and a change to the native API should be applied to both platforms.
 

@@ -175,7 +175,7 @@ The call runs asynchronously on a native background thread. In JavaScript, pass 
 | `mtu` | Optional MTU value. When `showAdvanced` is enabled, Android includes it when available. iOS reads it from interface data when available and constructs the field even when advanced mode is off; its value may be null or omitted by serialization. |
 | `isPointToPoint` | Point-to-point interface flag. Android includes it only with `showAdvanced`; iOS includes it in address records regardless of that option. |
 | `isVirtual` | Whether the interface is considered virtual. Android includes it only with `showAdvanced`; iOS includes it in address records regardless of that option. |
-| `supportsMulticast` / `suppoortsMulticast` | Multicast-support flag. Android returns `supportsMulticast` only with `showAdvanced`. The current iOS implementation uses the misspelled key `suppoortsMulticast` and includes it regardless of `showAdvanced`. |
+| `supportsMulticast` / `supportsMulticast` | Multicast-support flag. Android returns `supportsMulticast` only with `showAdvanced`. The current iOS implementation uses the misspelled key `supportsMulticast` and includes it regardless of `showAdvanced`. |
 
 Each address record has this conceptual shape:
 
@@ -190,7 +190,7 @@ Each address record has this conceptual shape:
 
 The example values are illustrative only. An interface may have only IPv4 or only IPv6, and the same interface can appear in multiple `wlanAddresses` entries because native enumeration reports addresses individually. By default, the plugin filters out loopback and inactive interfaces; setting `showInactive` includes interfaces that are not up, but loopback remains excluded. IPv6 link-local addresses are excluded, and IPv6 scope suffixes are removed.
 
-When `showAdvanced` is enabled, Android adds `mtu`, `isPointToPoint`, `isVirtual`, and `supportsMulticast` to records. iOS includes `isPointToPoint`, `isVirtual`, and the currently misspelled `suppoortsMulticast` key in address records regardless of the option; it reads `mtu` only when advanced information is requested and suitable interface data is available. The iOS `mtu` value may be null or omitted by serialization.
+When `showAdvanced` is enabled, Android adds `mtu`, `isPointToPoint`, `isVirtual`, and `supportsMulticast` to records. iOS includes `isPointToPoint`, `isVirtual`, and the currently misspelled `supportsMulticast` key in address records regardless of the option; it reads `mtu` only when advanced information is requested and suitable interface data is available. The iOS `mtu` value may be null or omitted by serialization.
 
 When a value is unavailable, the corresponding property may be `null` or omitted, depending on platform serialization. Treat these properties as optional:
 
@@ -199,7 +199,7 @@ When a value is unavailable, the corresponding property may be `null` or omitted
 | Android | Included on each record | Added with advanced metadata when available |
 | iOS | Included on each record | Collected only with `showAdvanced`; the field is constructed for records |
 
-The advanced flags are not exposed consistently between platforms: Android uses `supportsMulticast`, while iOS currently serializes this value under the misspelled key `suppoortsMulticast`. Account for both spellings when consuming advanced results.
+The advanced flags are not exposed consistently between platforms: Android uses `supportsMulticast`, while iOS currently serializes this value under the misspelled key `supportsMulticast`. Account for both spellings when consuming advanced results.
 
 `wlanAddresses` is returned as an array and may be empty when no eligible IP address is found. `hotspotAddresses` is optional on both platforms; `isHotspot` is returned as a boolean. Code consuming this plugin should tolerate absent optional keys, `null`, and empty arrays.
 

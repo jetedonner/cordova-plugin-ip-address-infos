@@ -1,7 +1,7 @@
 {
   "name": "@jetedonner/cordova-plugin-ip-address-infos",
   "displayName": "Cordova Plugin - IP Adress Infos",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Cordova plugin to read the device's current IP address on Android (Kotlin) and iOS (Swift).",
   "author": "Kim-David Hauser (jetedonner)",
   "repository": {

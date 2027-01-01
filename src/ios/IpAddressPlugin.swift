@@ -12,7 +12,7 @@ class IpAddressPlugin: CDVPlugin {
         let mtu: UInt32?
         let isPointToPoint: Bool?
         let isVirtual: Bool?
-        let suppoortsMulticast: Bool?
+        let supportsMulticast: Bool?
     }
 
     private struct AddressInfos {
@@ -47,7 +47,7 @@ class IpAddressPlugin: CDVPlugin {
                             "mtu": addr.mtu,
                             "isPointToPoint": addr.isPointToPoint,
                             "isVirtual": addr.isVirtual,
-                            "suppoortsMulticast": addr.suppoortsMulticast
+                            "supportsMulticast": addr.supportsMulticast
                         ]
                     }
                 }
@@ -65,7 +65,7 @@ class IpAddressPlugin: CDVPlugin {
                         "mtu": hotspotAddresses.mtu,
                         "isPointToPoint": hotspotAddresses.isPointToPoint,
                         "isVirtual": hotspotAddresses.isVirtual,
-                        "suppoortsMulticast": hotspotAddresses.suppoortsMulticast
+                        "supportsMulticast": hotspotAddresses.supportsMulticast
                     ]
                 }
 
@@ -134,7 +134,7 @@ class IpAddressPlugin: CDVPlugin {
             // let isUp = (flags & IFF_UP) == IFF_UP
             // let isLoopback = (flags & IFF_LOOPBACK) == IFF_LOOPBACK
             let isPointToPoint = (flags & IFF_POINTOPOINT) != 0
-            let suppoortsMulticast = (flags & IFF_MULTICAST) != 0
+            let supportsMulticast = (flags & IFF_MULTICAST) != 0
             // var isVirtual = false
             
 
@@ -173,7 +173,7 @@ class IpAddressPlugin: CDVPlugin {
 
                 if intfIpv4 != nil || intfIpv6 != nil {
                     wlanAddressInfos.append(
-                        AddressInfo(ipv4: intfIpv4, ipv6: intfIpv6, iface: ifaceName, isActive: isUp, mtu: mtu, isPointToPoint: isPointToPoint, isVirtual: isVirtual, suppoortsMulticast: suppoortsMulticast)
+                        AddressInfo(ipv4: intfIpv4, ipv6: intfIpv6, iface: ifaceName, isActive: isUp, mtu: mtu, isPointToPoint: isPointToPoint, isVirtual: isVirtual, supportsMulticast: supportsMulticast)
                     )
                 }
 
@@ -195,7 +195,7 @@ class IpAddressPlugin: CDVPlugin {
         }
 
         let hotspotAddr: AddressInfo? = (hotspotIpv4 != nil || hotspotIpv6 != nil)
-            ? AddressInfo(ipv4: hotspotIpv4, ipv6: hotspotIpv6, iface: hotspotIface, isActive: true, mtu: mtu, isPointToPoint: false, isVirtual: isVirtual, suppoortsMulticast: false)
+            ? AddressInfo(ipv4: hotspotIpv4, ipv6: hotspotIpv6, iface: hotspotIface, isActive: true, mtu: mtu, isPointToPoint: false, isVirtual: isVirtual, supportsMulticast: false)
             : nil
 
         return AddressInfos(
